@@ -176,6 +176,31 @@ PY
   rm -f "$PROFILE"
   hook record <<< "{\"session_id\":\"d\",\"tool_input\":{\"file_path\":\"$KEPT\"}}"
   [ "$(hook after-edit <<< '{"session_id":"d"}' | field decision)" = "block" ] || fail "without the profile the same finding must be reported"
+  # Only notes left: the agent is sent back once, with the way to accept them, then may stop.
+  mkdir -p "$TMP/proj/app/code/Acme/Shop/Service"
+  printf '<?php\nnamespace Acme\\Shop\\Service;\n\nclass Pricer\n{\n}\n' > "$TMP/proj/app/code/Acme/Shop/Service/Pricer.php"
+  USER_OF="$TMP/proj/app/code/Acme/Shop/Service/Cart.php"
+  cat > "$USER_OF" <<'PHP'
+<?php
+namespace Acme\Shop\Service;
+
+use Acme\Shop\Service\Pricer;
+
+class Cart
+{
+    public function __construct(private Pricer $pricer)
+    {
+    }
+}
+PHP
+  hook record <<< "{\"session_id\":\"n\",\"tool_input\":{\"file_path\":\"$USER_OF\"}}"
+  OUT="$(hook after-edit <<< '{"session_id":"n"}')"
+  [ "$(echo "$OUT" | field decision)" = "block" ] || fail "a new note must be shown to the agent once"
+  echo "$OUT" | field reason | grep -q '\[specificClassInjection, note\]' || fail "the injected class without interface must be a note"
+  echo "$OUT" | field reason | grep -q 'accepted. in var/archmage/profile.json' || fail "the agent must be told how to keep a finding"
+  OUT="$(hook after-edit <<< '{"session_id":"n","stop_hook_active":true}')"
+  [ -z "$(echo "$OUT" | field decision)" ] || fail "notes alone must not send the agent back twice"
+  echo "$OUT" | field systemMessage | grep -q 'profile.json' || fail "the user must be told about the notes that stay"
   echo "OK"
 fi
 echo "ALL HOOK CHECKS PASSED"

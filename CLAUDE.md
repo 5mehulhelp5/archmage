@@ -64,7 +64,8 @@ State lives in `$CLAUDE_PLUGIN_DATA` (fallback: `<tmp>/archmage`) as `<session>.
   alone (`already_in_head()`), has at least as many of the same rule and message: the agent only
   touched the line. A cross-file rule vanishes in that scan, so it stays "mine"; so does every
   finding of a kind the agent added one more of. Blocks only for "mine", sorted by SARIF level, with the inlined text of up to 3
-  playbooks, at most `MAX_ROUNDS` (3) times per turn. "Older" findings are listed in that
+  playbooks, at most `MAX_ROUNDS` (3) times per turn, and only once when nothing but `note`s is
+  left; the message says how to accept a finding in the profile. "Older" findings are listed in that
   message; when they are alone they go to the user as a `systemMessage` and never block. An
   untracked file or a project without git counts as entirely changed. Levels come from the
   SARIF; do not add a severity table here.
