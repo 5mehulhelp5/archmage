@@ -464,10 +464,13 @@ def after_edit(payload):
     if len(by_file) > MAX_ELSEWHERE:
         elsewhere += " (+%d file(s))" % (len(by_file) - MAX_ELSEWHERE)
 
-    if not mine or rounds >= MAX_ROUNDS:
+    # A `note` may stay with a reason, so notes alone send the agent back once per turn, not until they are gone.
+    only_notes = all(finding["level"] == "note" for finding in mine)
+    if not mine or rounds >= MAX_ROUNDS or (rounds and only_notes):
         clear_turn(session_id)
         if mine:
-            emit({"systemMessage": "Archmage: %d finding(s) remain on the edited lines after %d rounds." % (len(mine), rounds)})
+            emit({"systemMessage": "Archmage: %d finding(s) remain on the edited lines after %d round(s). To keep one for good, "
+                                   "ask for it to be recorded as `accepted` in %s." % (len(mine), rounds, PROFILE)})
         if older and not payload.get("stop_hook_active"):
             # Not on the changed lines, so the agent is not sent back; the user still gets to know.
             emit({"systemMessage": "Archmage: nothing on the lines changed this turn. %d finding(s) elsewhere in "
@@ -488,7 +491,9 @@ def after_edit(payload):
         reason += "\n(+%d more of the same kind)" % more
     reason += ("\n\nThe level after each rule id is EasyAudit's: fix every `error`, then the `warning`s; a `note` may "
                "stay if you say why in one line. Follow each playbook, then finish. If a playbook's edge case applies, "
-               "leave the code and tell the user why.")
+               "leave the code and tell the user why. A finding left in place comes back at the next edit of its file: "
+               "to keep it for good, ask the user whether to record it as `accepted` in %s (format: 'Project profile' "
+               "in %s). Do not write there unasked." % (PROFILE, os.path.join(SKILL_DIR, "SKILL.md")))
     if older:
         reason += ("\n\nElsewhere in the files you edited, not on your lines (%d): %s\nThese are not yours unless your "
                    "change caused one (a finding can sit on another line than its cause). Mention the count, do not "

@@ -109,7 +109,8 @@ do not see it. If git does not ignore the file, Archmage warns you at the start 
   `crontab.xml` elsewhere still points at it, the finding sits on the untouched `crontab.xml`
   and the hook does not report it. A full EasyAudit scan in CI does.
 - **Guarantee a whole project without EasyAudit.** The self-check is for the change at hand.
-- **Loop forever.** One reminder per turn without EasyAudit; at most three rounds with it.
+- **Loop forever.** One reminder per turn without EasyAudit; at most three rounds with it, one
+  when only `note`s are left.
 - **Decide for you.** Removing a module, a cron job, an API route, a schema change, anything on
   a payment method: the agent is told to ask.
 
